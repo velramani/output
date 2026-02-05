@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Neonatal Left/Right Ventricular output calculator</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; padding: 24px; line-height: 1.4; }
+    .card { max-width: 720px; margin: 0 auto; border: 1px solid #ccc; border-radius: 12px; padding: 20px; }
+    h1 { font-size: 22px; margin: 0 0 12px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; }
+    input { width: 100%; padding: 10px; border: 1px solid #aaa; border-radius: 8px; font-size: 14px; }
+    .section-title { margin-top: 18px; font-weight: 700; }
+    .results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin-top: 8px; }
+    .result-item { padding: 10px; border: 1px solid #ddd; border-radius: 8px; }
+    .result-item b { display: block; font-size: 13px; margin-bottom: 4px; }
+    .muted { color: #666; }
+    @media (max-width: 640px) { .grid, .results { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Neonatal Left/Right Ventricular output calculator</h1>
+    <div class="muted">Neonatal LV output/RV output shown as mL/kg/min. Required inputs: LVOT/RVOT diameter (cm), LVOT/RVOT VTI (cm), heart rate (bpm), weight (kg).</div>
+    <div class="grid" style="margin-top:14px">
+      <div>
+        <label for="diameter">LVOT/RVOT diameter (cm)</label>
+        <input id="diameter" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 1.0">
+      </div>
+      <div>
+        <label for="vti">LVOT/RVOT VTI (cm)</label>
+        <input id="vti" type="number" inputmode="decimal" step="0.1" min="0" placeholder="e.g. 18">
+      </div>
+      <div>
+        <label for="hr">Heart rate (bpm)</label>
+        <input id="hr" type="number" inputmode="numeric" step="1" min="0" placeholder="e.g. 140">
+      </div>
+      <div>
+        <label for="weight">Weight (kg)</label>
+        <input id="weight" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 3.0">
+      </div>
+    </div>
+    <div class="section-title">Results</div>
+    <div class="results">
+      <div class="result-item">
+        <b>LV/RV output</b>
+        <div><span id="co_kg">—</span> mL/kg/min</div>
+      </div>
+    </div>
+    <div class="muted" style="text-align:center; margin-top:16px; font-size:12px;">© 2026 Dr Velmurugan Ramalingam</div>
+  </div>
+  <script>
+    const PI = Math.PI;
+    const el = id => document.getElementById(id);
+    const getNum = id => {
+      const v = el(id).value.trim();
+      if (v === "") return NaN;
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 0 ? n : NaN;
+    };
+    const setText = (id, v) => { el(id).textContent = v; };
+    const round = (x, d) => Math.round(x * (10 ** d)) / (10 ** d);
+    const recalc = () => {
+      const d = getNum("diameter");
+      const vti = getNum("vti");
+      const hr = getNum("hr");
+      const weight = getNum("weight");
+      if (Number.isFinite(d) && d > 0 && Number.isFinite(vti) && vti > 0 && Number.isFinite(hr) && hr > 0 && Number.isFinite(weight) && weight > 0) {
+        const csa = PI * (d / 2) ** 2;
+        const sv = csa * vti;
+        const coKg = (sv * hr) / weight;
+        setText("co_kg", round(coKg, 0));
+      } else {
+        setText("co_kg", "—");
+      }
+    };
+    ["diameter","vti","hr","weight"].forEach(i => el(i).addEventListener("input", recalc));
+    recalc();
+    const almostEqual = (a, b, eps = 1e-3) => Math.abs(a - b) < eps;
+    {
+      const csa = PI * (2 / 2) ** 2;
+      const sv = csa * 20;
+      const coKg = (sv * 70) / 3;
+      console.assert(almostEqual(round(coKg, 2), 1466.08), "CO mL/kg/min test failed");
+    }
+  </script>
+</body>
+</html>
